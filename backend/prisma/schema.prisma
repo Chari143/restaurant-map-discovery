@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Restaurant {
+  id        String   @id @default(cuid())
+  placeId   String   @unique
+  name      String
+  lat       Float
+  lng       Float
+  rating    Float?
+  price     Int?
+  openNow   Boolean?
+  photoUrl  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([lat, lng])
+  @@index([name])
+}
+
+enum ScrapeStatus {
+  QUEUED
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model ScrapedArea {
+  id           String     @id @default(cuid())
+  lat          Float
+  lng          Float
+  radiusMeters Int
+  createdAt    DateTime   @default(now())
+
+  jobs ScrapeJob[]
+
+  @@index([lat, lng])
+}
+
+model ScrapeJob {
+  id         String      @id @default(cuid())
+  status     ScrapeStatus @default(QUEUED)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  startedAt  DateTime?
+  finishedAt DateTime?
+  error      String?
+
+  areaId String
+  area   ScrapedArea @relation(fields: [areaId], references: [id])
+
+  @@index([status, createdAt])
+  @@index([areaId, createdAt])
+}
